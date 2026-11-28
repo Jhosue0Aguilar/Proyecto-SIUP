@@ -6,9 +6,7 @@ public class Rol {
 
     public Rol(String nombre, Set<Permiso> permisos) {
         this.nombre = nombre;
-        EnumSet<Permiso> copia = EnumSet.noneOf(Permiso.class);
-        copia.addAll(permisos);
-        this.permisos = Collections.unmodifiableSet(copia);
+        this.permisos = new HashSet<>(permisos);
     }
 
     public boolean tienePermiso(Permiso p) {

@@ -13,10 +13,18 @@ public enum TipoPersona {
         this.etiquetaDato2 = etiquetaDato2;
     }
 
-    public String getEtiqueta() { return etiqueta; }
-    public String getEtiquetaDato1() { return etiquetaDato1; }
-    public String getEtiquetaDato2() { return etiquetaDato2; }
+    public String getEtiqueta() { 
+        return etiqueta; 
+    }
+    public String getEtiquetaDato1() { 
+        return etiquetaDato1; 
+    }
+    public String getEtiquetaDato2() { 
+        return etiquetaDato2; 
+    }
 
     @Override
-    public String toString() { return etiqueta; }
+    public String toString() { 
+        return etiqueta; 
+    }
 }

@@ -1,39 +1,40 @@
-import java.math.*;
-import java.time.LocalDateTime;
-
 public class Comprobante {
     private static int contador = 1;
 
     private final String numero;
-    private final BigDecimal total;
-    private final LocalDateTime fechaEmision;
+    private final double total;
 
-    public Comprobante(BigDecimal total) {
+    // Comprobante nuevo: toma el siguiente numero (C-0001, C-0002, ...).
+    public Comprobante(double total) {
         this.numero = String.format("C-%04d", contador++);
         this.total = total;
-        this.fechaEmision = LocalDateTime.now();
     }
 
-    // Devuelve el texto del comprobante. Es el unico lugar donde se arma. 
+    // Comprobante guardado: conserva su numero y evita repetirlo en los nuevos.
+    public Comprobante(String numero, double total) {
+        this.numero = numero;
+        this.total = total;
+        int n = Integer.parseInt(numero.substring(2));
+        if (n >= contador) contador = n + 1;
+    }
+
+    // Devuelve el texto del comprobante.
     public String generar(Pago pago) {
         MetodoPago metodo = pago.getMetodoPago();
         return "===== COMPROBANTE =====\n"
                 + "Numero  : " + numero + "\n"
-                + "Fecha   : " + Formato.fecha(fechaEmision) + "\n"
+                + "Fecha   : " + pago.getFecha() + "\n"
                 + "Cliente : " + pago.getPersona().getNombres() + "\n"
                 + "Concepto: " + pago.getConcepto().getNombre() + "\n"
                 + "Metodo  : " + metodo.getTipo() + " (Op: " + metodo.getNumeroOp() + ")\n"
-                + "Total   : S/ " + Formato.monto(total) + "\n"
+                + "Total   : S/ " + String.format("%.2f", total) + "\n"
                 + "=======================";
     }
 
     public String getNumero() {
         return numero;
     }
-    public BigDecimal getTotal() {
+    public double getTotal() {
         return total;
-    }
-    public LocalDateTime getFechaEmision() {
-        return fechaEmision;
     }
 }

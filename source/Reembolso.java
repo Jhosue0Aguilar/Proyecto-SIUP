@@ -1,64 +1,36 @@
-import java.math.*;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
-// Flujo: solicitado (pendiente) -> aprobado o rechazado, guardando quien lo resolvio y cuando. 
 public class Reembolso {
-    private final BigDecimal monto;
+    private final double monto;
     private final String motivo;
-    private final LocalDateTime fecha;          // fecha de la solicitud
-    private final Usuario solicitadoPor;
-    private boolean resuelto;
+    private final LocalDate fecha;
     private boolean aprobado;
-    private Usuario resueltoPor;
-    private LocalDateTime fechaResolucion;
 
-    public Reembolso(BigDecimal monto, String motivo, Usuario solicitadoPor) {
+    public Reembolso(double monto, String motivo) {
+        this(monto, motivo, LocalDate.now());
+    }
+
+    // Constructor con fecha: lo usa RepositorioArchivos para reconstruir reembolsos guardados.
+    public Reembolso(double monto, String motivo, LocalDate fecha) {
         this.monto = monto;
         this.motivo = motivo;
-        this.solicitadoPor = solicitadoPor;
-        this.fecha = LocalDateTime.now();
+        this.fecha = fecha;
     }
 
-    public void aprobar(Usuario por) {
-        resolver(por, true);
+    public void aprobar() {
+        aprobado = true;
     }
 
-    public void rechazar(Usuario por) {
-        resolver(por, false);
-    }
-
-    private void resolver(Usuario por, boolean aprobar) {
-        if (resuelto) {
-            throw new IllegalStateException("La solicitud de reembolso ya fue resuelta.");
-        }
-        resuelto = true;
-        aprobado = aprobar;
-        resueltoPor = por;
-        fechaResolucion = LocalDateTime.now();
-    }
-
-    public boolean isPendiente() {
-        return !resuelto;
-    }
-    public boolean isAprobado() {
-        return aprobado;
-    }
-    public BigDecimal getMonto() {
+    public double getMonto() {
         return monto;
     }
     public String getMotivo() {
         return motivo;
     }
-    public LocalDateTime getFecha() {
+    public LocalDate getFecha() {
         return fecha;
     }
-    public Usuario getSolicitadoPor() {
-        return solicitadoPor;
-    }
-    public Usuario getResueltoPor() {
-        return resueltoPor;
-    }
-    public LocalDateTime getFechaResolucion() {
-        return fechaResolucion;
+    public boolean isAprobado() {
+        return aprobado;
     }
 }

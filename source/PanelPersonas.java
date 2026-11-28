@@ -7,11 +7,11 @@ public class PanelPersonas extends JPanel {
     private DefaultTableModel modeloTabla;
 
     private JPanel formulario = new JPanel(new GridLayout(5, 2, 6, 6));
-    private JComboBox<TipoPersona> cboTipo = new JComboBox<>(TipoPersona.values());
+    private JComboBox<String> cboTipo = new JComboBox<>(Persona.TIPOS);
     private JTextField txtNombres = new JTextField();
     private JTextField txtDoc = new JTextField();
-    private JLabel lblDato1 = new JLabel(TipoPersona.ESTUDIANTE.getEtiquetaDato1());
-    private JLabel lblDato2 = new JLabel(TipoPersona.ESTUDIANTE.getEtiquetaDato2());
+    private JLabel lblDato1 = new JLabel("Codigo:");
+    private JLabel lblDato2 = new JLabel("Carrera:");
     private JTextField txtDato1 = new JTextField();
     private JTextField txtDato2 = new JTextField();
     private JButton btnRegistrar = new JButton("Registrar persona");
@@ -50,37 +50,35 @@ public class PanelPersonas extends JPanel {
         refrescar();
     }
 
+    // Cambia el nombre de los dos ultimos campos segun el tipo de persona.
     private void cambiarEtiquetas() {
-        TipoPersona tipo = (TipoPersona) cboTipo.getSelectedItem();
-        lblDato1.setText(tipo.getEtiquetaDato1());
-        lblDato2.setText(tipo.getEtiquetaDato2());
+        String tipo = (String) cboTipo.getSelectedItem();
+        if ("Estudiante".equals(tipo)) {
+            lblDato1.setText("Codigo:");
+            lblDato2.setText("Carrera:");
+        } else if ("Docente".equals(tipo)) {
+            lblDato1.setText("Codigo:");
+            lblDato2.setText("Departamento:");
+        } else {
+            lblDato1.setText("Empresa:");
+            lblDato2.setText("RUC (11 digitos):");
+        }
     }
 
     public void registrarPersona() {
-        TipoPersona tipo = (TipoPersona) cboTipo.getSelectedItem();
-        String nombres = txtNombres.getText().trim();
-        String doc = txtDoc.getText().trim();
-        String d1 = txtDato1.getText().trim();
-        String d2 = txtDato2.getText().trim();
-
-        String claveTemporal;
+        String tipo = (String) cboTipo.getSelectedItem();
         try {
-            claveTemporal = gestor.registrarPersona(tipo, nombres, doc, d1, d2);
-        } 
-        catch (IllegalArgumentException | SecurityException ex) {
+            Persona p = gestor.registrarPersona(tipo, txtNombres.getText(), txtDoc.getText(),
+                    txtDato1.getText(), txtDato2.getText());
+            JOptionPane.showMessageDialog(this,
+                    "Persona registrada: " + p.getTipo() + " - " + p.getNombres() + "\n\n"
+                    + "Usuario: " + p.getUsuario().getUsuario() + "\n"
+                    + "Clave inicial: " + p.getUsuario().getClaveHash() + " (su nro. de documento)",
+                    "Persona registrada", JOptionPane.INFORMATION_MESSAGE);
+        } catch (IllegalArgumentException | IllegalStateException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "No se pudo registrar", JOptionPane.WARNING_MESSAGE);
             return;
         }
-
-        JTextArea aviso = new JTextArea(
-                "Persona registrada: " + tipo + " - " + nombres + "\n\n"
-                + "Usuario        : " + doc + "\n"
-                + "Clave temporal : " + claveTemporal + "\n\n"
-                + "Entregasela ahora: no se vuelve a mostrar.\n"
-                + "Tendra que cambiarla en su primer ingreso.");
-        aviso.setEditable(false);
-        aviso.setOpaque(false);
-        JOptionPane.showMessageDialog(this, aviso, "Persona registrada", JOptionPane.INFORMATION_MESSAGE);
 
         txtNombres.setText("");
         txtDoc.setText("");
@@ -89,16 +87,13 @@ public class PanelPersonas extends JPanel {
         refrescar();
     }
 
+    // Recarga la tabla y habilita el formulario solo si el rol tiene el permiso REGISTRAR_PERSONA.
     public void refrescar() {
         modeloTabla.setRowCount(0);
         for (Persona p : gestor.getPersonas()) {
             modeloTabla.addRow(new Object[]{
-                    p.getId(), p.getTipo(), p.getNombres(), Formato.monto(p.verDeuda())});
+                    p.getId(), p.getTipo(), p.getNombres(), String.format("%.2f", p.verDeuda())});
         }
-    }
-
-    // Solo quien tiene el permiso REGISTRAR_PERSONA puede usar el formulario. 
-    public void aplicarPermisos() {
         boolean puede = gestor.tienePermiso(Permiso.REGISTRAR_PERSONA);
         btnRegistrar.setEnabled(puede);
         for (Component c : formulario.getComponents()) c.setEnabled(puede);

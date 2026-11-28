@@ -1,5 +1,5 @@
-import javax.swing.*;
 import java.awt.*;
+import javax.swing.*;
 
 public class VentanaPrincipal extends JFrame {
     private GestorPagos gestor;
@@ -37,9 +37,10 @@ public class VentanaPrincipal extends JFrame {
         aplicarPermisos();
     }
 
+    // Cada panel habilita o deshabilita sus botones segun los permisos del rol al refrescarse.
     private void aplicarPermisos() {
-        panelPagos.aplicarPermisos();
-        panelPersonas.aplicarPermisos();
+        panelPagos.refrescar();
+        panelPersonas.refrescar();
     }
 
     public void cerrarSesion() {

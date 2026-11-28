@@ -2,7 +2,8 @@ import java.awt.*;
 import javax.swing.*;
 
 public class DialogoProcesarPago extends JDialog {
-    private JComboBox<TipoMetodoPago> cboMetodo = new JComboBox<>(TipoMetodoPago.values());
+    private JComboBox<String> cboMetodo =
+            new JComboBox<>(new String[]{"Efectivo", "Tarjeta", "Yape/Plin", "Transferencia"});
     private JTextField txtOperacion = new JTextField(15);
     private MetodoPago resultado = null;
 
@@ -19,7 +20,7 @@ public class DialogoProcesarPago extends JDialog {
         JButton btnAceptar = new JButton("Aceptar");
         JButton btnCancelar = new JButton("Cancelar");
         btnAceptar.addActionListener(e -> {
-            resultado = new MetodoPago((TipoMetodoPago) cboMetodo.getSelectedItem(), txtOperacion.getText().trim());
+            resultado = new MetodoPago((String) cboMetodo.getSelectedItem(), txtOperacion.getText().trim());
             dispose();
         });
         btnCancelar.addActionListener(e -> dispose());

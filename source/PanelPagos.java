@@ -14,9 +14,8 @@ public class PanelPagos extends JPanel {
     private final JButton btnRegistrar = new JButton("Registrar pago");
     private final JButton btnProcesar = new JButton("Procesar");
     private final JButton btnAnular = new JButton("Anular");
-    private final JButton btnReembolsar = new JButton("Solicitar reembolso");
+    private final JButton btnReembolsar = new JButton("Reembolsar");
     private final JButton btnComprobante = new JButton("Ver comprobante");
-    private final JButton btnHistorial = new JButton("Historial");
 
     public PanelPagos(GestorPagos gestor) {
         this.gestor = gestor;
@@ -41,7 +40,6 @@ public class PanelPagos extends JPanel {
         botones.add(btnAnular);
         botones.add(btnReembolsar);
         botones.add(btnComprobante);
-        botones.add(btnHistorial);
         add(botones, BorderLayout.SOUTH);
 
         btnRegistrar.addActionListener(e -> registrarPago());
@@ -49,7 +47,6 @@ public class PanelPagos extends JPanel {
         btnAnular.addActionListener(e -> anularPago());
         btnReembolsar.addActionListener(e -> reembolsarPago());
         btnComprobante.addActionListener(e -> verComprobante());
-        btnHistorial.addActionListener(e -> verHistorial());
 
         refrescar();
     }
@@ -90,8 +87,7 @@ public class PanelPagos extends JPanel {
                     (ConceptoPago) cboConcepto.getSelectedItem());
             refrescar();
             JOptionPane.showMessageDialog(this, "Pago registrado como PENDIENTE:\n" + pago);
-        } 
-        catch (IllegalArgumentException | IllegalStateException | SecurityException ex) {
+        } catch (IllegalArgumentException | IllegalStateException ex) {
             mostrarError(ex);
         }
     }
@@ -103,7 +99,9 @@ public class PanelPagos extends JPanel {
         if (metodo == null) return;
 
         try {
-            String mensaje = gestor.procesarPago(pago, metodo);
+            pago.setMetodoPago(metodo);
+            String mensaje = pago.procesar();
+            gestor.guardarDatos();
             refrescar();
             if (pago.getEstado() == EstadoPago.PAGADO) {
                 JOptionPane.showMessageDialog(this, mensaje);
@@ -111,10 +109,8 @@ public class PanelPagos extends JPanel {
             } else {
                 JOptionPane.showMessageDialog(this, mensaje, "Rechazado", JOptionPane.WARNING_MESSAGE);
             }
-        } 
-        catch (IllegalArgumentException | IllegalStateException | SecurityException ex) {
+        } catch (IllegalStateException ex) {
             mostrarError(ex);
-            refrescar();
         }
     }
 
@@ -122,63 +118,28 @@ public class PanelPagos extends JPanel {
         Pago pago = exigirSeleccion();
         if (pago == null) return;
         try {
-            String mensaje = gestor.anularPago(pago);
+            String mensaje = pago.anular();
+            gestor.guardarDatos();
             refrescar();
             JOptionPane.showMessageDialog(this, mensaje);
-        } 
-        catch (IllegalArgumentException | IllegalStateException | SecurityException ex) {
+        } catch (IllegalStateException ex) {
             mostrarError(ex);
-            refrescar();
         }
     }
 
-    // Si el pago tiene un reembolso pendiente lo resuelve (aprobar/rechazar); si no, lo solicita. 
     public void reembolsarPago() {
         Pago pago = exigirSeleccion();
         if (pago == null) return;
-        try {
-            if (pago.tieneReembolsoPendiente()) {
-                resolverReembolso(pago);
-            } 
-            else {
-                solicitarReembolso(pago);
-            }
-        } 
-        catch (IllegalArgumentException | IllegalStateException | SecurityException ex) {
-            mostrarError(ex);
-            refrescar();
-        }
-    }
-
-    private void solicitarReembolso(Pago pago) {
         String motivo = JOptionPane.showInputDialog(this, "Motivo del reembolso:");
         if (motivo == null || motivo.trim().isEmpty()) return;
-        String mensaje = gestor.solicitarReembolso(pago, motivo.trim());
-        refrescar();
-        JOptionPane.showMessageDialog(this, mensaje);
-    }
-
-    private void resolverReembolso(Pago pago) {
-        Reembolso r = pago.getReembolso();
-        String detalle = "Solicitado por: " + r.getSolicitadoPor().getUsuario()
-                + " (" + Formato.fecha(r.getFecha()) + ")\n"
-                + "Monto : S/ " + Formato.monto(r.getMonto()) + "\n"
-                + "Motivo: " + r.getMotivo();
-        Object[] opciones = {"Aprobar", "Rechazar", "Cancelar"};
-        int eleccion = JOptionPane.showOptionDialog(this, detalle, "Resolver reembolso",
-                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, opciones, opciones[2]);
-        String mensaje;
-        if (eleccion == 0) {
-            mensaje = gestor.aprobarReembolso(pago);
-        } 
-        else if (eleccion == 1) {
-            mensaje = gestor.rechazarReembolso(pago);
-        } 
-        else {
-            return;
+        try {
+            String mensaje = pago.solicitarReembolso(motivo);
+            gestor.guardarDatos();
+            refrescar();
+            JOptionPane.showMessageDialog(this, mensaje);
+        } catch (IllegalStateException ex) {
+            mostrarError(ex);
         }
-        refrescar();
-        JOptionPane.showMessageDialog(this, mensaje);
     }
 
     public void verComprobante() {
@@ -191,16 +152,6 @@ public class PanelPagos extends JPanel {
         mostrarComprobante(pago);
     }
 
-    public void verHistorial() {
-        Pago pago = exigirSeleccion();
-        if (pago == null) return;
-        JTextArea area = new JTextArea(String.join("\n", pago.getHistorial()), 10, 60);
-        area.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
-        area.setEditable(false);
-        JOptionPane.showMessageDialog(this, new JScrollPane(area),
-                "Historial del pago #" + pago.getId(), JOptionPane.PLAIN_MESSAGE);
-    }
-
     private void mostrarComprobante(Pago pago) {
         JTextArea area = new JTextArea(pago.getComprobante().generar(pago));
         area.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
@@ -208,10 +159,7 @@ public class PanelPagos extends JPanel {
         JOptionPane.showMessageDialog(this, area, "Comprobante", JOptionPane.PLAIN_MESSAGE);
     }
 
-    private static String textoEstado(Pago p) {
-        return p.tieneReembolsoPendiente() ? p.getEstado() + " (reembolso pendiente)" : p.getEstado().toString();
-    }
-
+    // Recarga la tabla y habilita los botones segun los permisos del rol y el estado del pago.
     public void refrescar() {
         Pago seleccionado = pagoSeleccionado();
         modeloTabla.setRowCount(0);
@@ -221,33 +169,24 @@ public class PanelPagos extends JPanel {
             Pago p = pagosVisibles.get(i);
             if (p == seleccionado) filaSeleccionada = i;
             modeloTabla.addRow(new Object[]{
-                    p.getId(), Formato.fecha(p.getFecha()), p.getPersona().getNombres(),
-                    p.getConcepto().getNombre(), Formato.monto(p.getMonto()), textoEstado(p)});
+                    p.getId(), p.getFecha(), p.getPersona().getNombres(), p.getConcepto().getNombre(),
+                    String.format("%.2f", p.getMonto()), p.getEstado()});
         }
         if (filaSeleccionada >= 0) tabla.setRowSelectionInterval(filaSeleccionada, filaSeleccionada);
         actualizarBotones();
     }
 
-    // Habilita cada boton segun el permiso de la sesion y el estado del pago seleccionado. 
     private void actualizarBotones() {
         Pago p = pagoSeleccionado();
         boolean hayPago = p != null;
+        boolean cobrable = hayPago
+                && (p.getEstado() == EstadoPago.PENDIENTE || p.getEstado() == EstadoPago.RECHAZADO);
 
         btnRegistrar.setEnabled(gestor.tienePermiso(Permiso.REGISTRAR_PAGO));
-        btnProcesar.setEnabled(hayPago && p.puedeProcesarse() && gestor.tienePermiso(Permiso.PROCESAR_PAGO));
-        btnAnular.setEnabled(hayPago && p.puedeAnularse() && gestor.tienePermiso(Permiso.ANULAR_PAGO));
-
-        boolean pendiente = hayPago && p.tieneReembolsoPendiente();
-        btnReembolsar.setText(pendiente ? "Resolver reembolso" : "Solicitar reembolso");
-        btnReembolsar.setEnabled(hayPago && (pendiente
-                ? gestor.tienePermiso(Permiso.APROBAR_REEMBOLSO)
-                : p.puedeSolicitarReembolso() && gestor.tienePermiso(Permiso.REEMBOLSAR)));
-
+        btnProcesar.setEnabled(cobrable && gestor.tienePermiso(Permiso.PROCESAR_PAGO));
+        btnAnular.setEnabled(cobrable && gestor.tienePermiso(Permiso.ANULAR_PAGO));
+        btnReembolsar.setEnabled(hayPago && p.getEstado() == EstadoPago.PAGADO
+                && gestor.tienePermiso(Permiso.REEMBOLSAR));
         btnComprobante.setEnabled(hayPago && p.getComprobante() != null);
-        btnHistorial.setEnabled(hayPago);
-    }
-
-    public void aplicarPermisos() {
-        actualizarBotones();
     }
 }
