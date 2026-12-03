@@ -1,3 +1,4 @@
+// Datos de un pago: medio usado y numero de operacion que lo respalda.
 public class MetodoPago {
     private final String tipo;
     private final String numeroOp;
@@ -7,6 +8,7 @@ public class MetodoPago {
         this.numeroOp = numeroOp;
     }
 
+    // Valido si el tipo no esta vacio y el numero de operacion cumple el formato del Validador.
     public boolean validar() {
         return tipo != null && !tipo.trim().isEmpty() && Validador.validarNumeroOp(numeroOp);
     }
