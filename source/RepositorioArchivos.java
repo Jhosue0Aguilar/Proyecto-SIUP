@@ -1,15 +1,13 @@
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.time.LocalDate;
-import java.util.*;
+import java.io.*;
+import java.util.ArrayList;
+import java.util.Scanner;
 
-// Guarda y carga personas y pagos en archivos de texto, una linea por registro y campos separados por "|".
+// Guarda y carga personas y pagos en archivos binarios (.dat) con ObjectOutputStream y ObjectInputStream.
+// Antes de cada escritura copia el archivo a su _bak.dat y al arrancar recupera desde ahi si esta danado.
 public class RepositorioArchivos {
     private final String rutaPersonas;
     private final String rutaPagos;
+    private final ArrayList<String> avisos = new ArrayList<>();
 
     public RepositorioArchivos(String rutaPersonas, String rutaPagos) {
         this.rutaPersonas = rutaPersonas;
@@ -18,154 +16,189 @@ public class RepositorioArchivos {
 
     // personas
 
-    // Linea: tipo|id|nombres|nroDoc|dato1|dato2|usuario|clave|activo|rol|permisos
-    public void guardarPersonas(List<Persona> personas) {
-        List<String> lineas = new ArrayList<>();
-        for (Persona p : personas) {
-            String dato1 = "";
-            String dato2 = "";
-            if (p instanceof Estudiante) {
-                dato1 = ((Estudiante) p).getCodigo();
-                dato2 = ((Estudiante) p).getCarrera();
-            } else if (p instanceof Docente) {
-                dato1 = ((Docente) p).getCodigo();
-                dato2 = ((Docente) p).getDepartamento();
-            } else if (p instanceof Externo) {
-                dato1 = ((Externo) p).getEmpresa();
-                dato2 = ((Externo) p).getRuc();
-            }
-
-            Usuario u = p.getUsuario();
-            String permisos = "";
-            if (u != null) {
-                List<String> nombres = new ArrayList<>();
-                for (Permiso permiso : u.getRol().getPermisos()) nombres.add(permiso.name());
-                permisos = String.join(",", nombres);
-            }
-            lineas.add(unir(p.getTipo(), p.getId(), p.getNombres(), p.getNroDoc(), dato1, dato2,
-                    u == null ? "" : u.getUsuario(),
-                    u == null ? "" : u.getClaveHash(),
-                    u == null ? "" : u.isActivo(),
-                    u == null ? "" : u.getRol().getNombre(),
-                    permisos));
-        }
-        escribir(rutaPersonas, lineas);
+    public void guardarPersonas(ArrayList<Persona> personas) {
+        escribir(rutaPersonas, new ArrayList<Persona>(personas));
     }
 
-    public List<Persona> cargarPersonas() {
-        List<Persona> personas = new ArrayList<>();
-        for (String linea : leer(rutaPersonas)) {
-            String[] c = linea.split("\\|", -1);
-            Persona p = Persona.crear(c[0], Integer.parseInt(c[1]), c[2], c[3], c[4], c[5]);
-            if (!c[6].isEmpty()) {
-                Set<Permiso> permisos = new HashSet<>();
-                if (!c[10].isEmpty()) {
-                    for (String nombre : c[10].split(",")) permisos.add(Permiso.valueOf(nombre));
-                }
-                Usuario u = new Usuario(c[6], c[7], new Rol(c[9], permisos));
-                u.setActivo(Boolean.parseBoolean(c[8]));
-                p.setUsuario(u);
-            }
-            personas.add(p);
-        }
-        return personas;
+    @SuppressWarnings("unchecked")
+    public ArrayList<Persona> cargarPersonas() {
+        Object datos = leer(rutaPersonas);
+        if (datos == null) return new ArrayList<Persona>();
+        return (ArrayList<Persona>) datos;
     }
 
     // pagos
 
-    // Linea: id|fecha|idPersona|registradoPor|conceptoTipo|conceptoNombre|conceptoMonto|monto|estado
-    //        |metodoTipo|numeroOp|compNumero|compTotal|reembMonto|reembMotivo|reembFecha|reembAprobado
-    public void guardarPagos(List<Pago> pagos) {
-        List<String> lineas = new ArrayList<>();
-        for (Pago p : pagos) {
-            MetodoPago m = p.getMetodoPago();
-            Comprobante c = p.getComprobante();
-            Reembolso r = p.getReembolso();
-            lineas.add(unir(p.getId(), p.getFecha(), p.getPersona().getId(),
-                    p.getRegistradoPor() == null ? "" : p.getRegistradoPor().getUsuario(),
-                    p.getConcepto().getTipo(), p.getConcepto().getNombre(), p.getConcepto().getMonto(),
-                    p.getMonto(), p.getEstado(),
-                    m == null ? "" : m.getTipo(), m == null ? "" : m.getNumeroOp(),
-                    c == null ? "" : c.getNumero(), c == null ? "" : c.getTotal(),
-                    r == null ? "" : r.getMonto(), r == null ? "" : r.getMotivo(),
-                    r == null ? "" : r.getFecha(), r == null ? "" : r.isAprobado()));
-        }
-        escribir(rutaPagos, lineas);
+    public void guardarPagos(ArrayList<Pago> pagos) {
+        escribir(rutaPagos, new ArrayList<Pago>(pagos));
     }
 
-    // Reconstruye los pagos guardados y los agrega a la persona a la que pertenecen.
-    public List<Pago> cargarPagos(List<Persona> personas) {
-        List<Pago> pagos = new ArrayList<>();
-        for (String linea : leer(rutaPagos)) {
-            String[] c = linea.split("\\|", -1);
-            Persona persona = buscarPersona(personas, Integer.parseInt(c[2]));
-            if (persona == null) continue;
-
-            ConceptoPago concepto = new ConceptoPago(c[4], c[5], Double.parseDouble(c[6]));
-            Pago pago = new Pago(Integer.parseInt(c[0]), LocalDate.parse(c[1]), Double.parseDouble(c[7]),
-                    EstadoPago.valueOf(c[8]), persona, buscarUsuario(personas, c[3]), concepto);
-            if (!c[9].isEmpty()) {
-                pago.setMetodoPago(new MetodoPago(c[9], c[10]));
-            }
-            if (!c[11].isEmpty()) {
-                pago.setComprobante(new Comprobante(c[11], Double.parseDouble(c[12])));
-            }
-            if (!c[13].isEmpty()) {
-                Reembolso r = new Reembolso(Double.parseDouble(c[13]), c[14], LocalDate.parse(c[15]));
-                if (Boolean.parseBoolean(c[16])) r.aprobar();
-                pago.setReembolso(r);
-            }
-            persona.agregarPago(pago);
-            pagos.add(pago);
-        }
-        return pagos;
+    @SuppressWarnings("unchecked")
+    public ArrayList<Pago> cargarPagos() {
+        Object datos = leer(rutaPagos);
+        if (datos == null) return new ArrayList<Pago>();
+        return (ArrayList<Pago>) datos;
     }
 
-    // auxiliares
+    // respaldo de la ejecucion anterior
 
-    private Persona buscarPersona(List<Persona> personas, int id) {
-        for (Persona p : personas) {
-            if (p.getId() == id) return p;
+    // Se llama al arrancar, antes de cargar: guarda los archivos tal como quedaron la vez pasada.
+    public void guardarEstadoAnterior() {
+        copiarMejor(rutaPersonas, nombreAnterior(rutaPersonas));
+        copiarMejor(rutaPagos, nombreAnterior(rutaPagos));
+    }
+
+    // Boton del administrador: deja una copia aparte del estado anterior. false si todavia no hay.
+    public boolean exportarRespaldoAnterior() {
+        boolean hayPersonas = new File(nombreAnterior(rutaPersonas)).exists();
+        boolean hayPagos = new File(nombreAnterior(rutaPagos)).exists();
+        if (!hayPersonas && !hayPagos) return false;
+        if (hayPersonas) copiar(nombreAnterior(rutaPersonas), "respaldo_manual_" + rutaPersonas);
+        if (hayPagos) copiar(nombreAnterior(rutaPagos), "respaldo_manual_" + rutaPagos);
+        return true;
+    }
+
+    // archivos de texto
+
+    // Escribe un archivo de texto, una fila por linea.
+    public void exportarTexto(String nombreArchivo, ArrayList<String> filas) {
+        PrintWriter salida = null;
+        try {
+            salida = new PrintWriter(nombreArchivo);
+            for (String fila : filas) {
+                salida.println(fila);
+            }
+        } catch (FileNotFoundException e) {
+            throw new IllegalStateException("No se pudo crear el archivo " + nombreArchivo + ".");
+        } finally {
+            if (salida != null) salida.close();
+        }
+    }
+
+    // Lee un archivo de texto con Scanner y FileReader y devuelve una fila por linea.
+    public ArrayList<String> leerTexto(String nombreArchivo) {
+        ArrayList<String> filas = new ArrayList<>();
+        Scanner entrada = null;
+        try {
+            entrada = new Scanner(new FileReader(nombreArchivo));
+            while (entrada.hasNextLine()) {
+                filas.add(entrada.nextLine());
+            }
+        } catch (FileNotFoundException e) {
+            throw new IllegalStateException("No se encontro el archivo " + nombreArchivo + ".");
+        } finally {
+            if (entrada != null) entrada.close();
+        }
+        return filas;
+    }
+
+    // Avisos de archivos danados o recuperados, para mostrarlos al iniciar.
+    public ArrayList<String> getAvisos() {
+        return avisos;
+    }
+
+    private String nombreBak(String ruta) {
+        return ruta.substring(0, ruta.length() - 4) + "_bak.dat";
+    }
+
+    private String nombreAnterior(String ruta) {
+        return ruta.substring(0, ruta.length() - 4) + "_anterior.dat";
+    }
+
+    // Copia el archivo actual a _bak.dat (solo si se puede leer bien) y escribe los datos nuevos.
+    private void escribir(String ruta, Object datos) {
+        if (new File(ruta).exists() && esValido(ruta)) {
+            copiar(ruta, nombreBak(ruta));
+        }
+        ObjectOutputStream salida = null;
+        try {
+            salida = new ObjectOutputStream(new FileOutputStream(ruta));
+            salida.writeObject(datos);
+        } catch (IOException e) {
+            throw new IllegalStateException("No se pudo guardar " + ruta + ".");
+        } finally {
+            cerrar(salida);
+        }
+    }
+
+    // Devuelve null si el archivo no existe; si esta danado lo recupera desde su _bak.dat.
+    private Object leer(String ruta) {
+        if (new File(ruta).exists()) {
+            try {
+                return leerObjeto(ruta);
+            } catch (Exception e) {
+                avisos.add("El archivo " + ruta + " estaba danado.");
+            }
+        }
+        String bak = nombreBak(ruta);
+        if (new File(bak).exists()) {
+            try {
+                Object datos = leerObjeto(bak);
+                copiar(bak, ruta);
+                avisos.add("Se recupero " + ruta + " desde " + bak + ".");
+                return datos;
+            } catch (Exception e) {
+                avisos.add("Tampoco se pudo leer " + bak + ".");
+            }
         }
         return null;
     }
 
-    private Usuario buscarUsuario(List<Persona> personas, String nombreUsuario) {
-        for (Persona p : personas) {
-            if (p.getUsuario() != null && p.getUsuario().getUsuario().equals(nombreUsuario)) return p.getUsuario();
-        }
-        return null;
-    }
-
-    // Une los campos con "|" (un "|" o salto de linea dentro de un texto se cambia por un espacio).
-    private String unir(Object... campos) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < campos.length; i++) {
-            if (i > 0) sb.append('|');
-            sb.append(String.valueOf(campos[i]).replaceAll("[|\\r\\n]", " "));
-        }
-        return sb.toString();
-    }
-
-    private List<String> leer(String ruta) {
-        Path path = Paths.get(ruta);
-        List<String> lineas = new ArrayList<>();
-        if (!Files.exists(path)) return lineas;
+    private Object leerObjeto(String ruta) throws IOException, ClassNotFoundException {
+        ObjectInputStream entrada = null;
         try {
-            for (String linea : Files.readAllLines(path, StandardCharsets.UTF_8)) {
-                if (!linea.trim().isEmpty()) lineas.add(linea);
+            entrada = new ObjectInputStream(new FileInputStream(ruta));
+            return entrada.readObject();
+        } finally {
+            cerrar(entrada);
+        }
+    }
+
+    // Verifica que el archivo se pueda leer completo.
+    private boolean esValido(String ruta) {
+        try {
+            leerObjeto(ruta);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    // Copia el archivo principal; si esta danado copia su _bak.dat.
+    private void copiarMejor(String ruta, String destino) {
+        if (new File(ruta).exists() && esValido(ruta)) {
+            copiar(ruta, destino);
+        } else if (new File(nombreBak(ruta)).exists() && esValido(nombreBak(ruta))) {
+            copiar(nombreBak(ruta), destino);
+        }
+    }
+
+    private void copiar(String origen, String destino) {
+        FileInputStream entrada = null;
+        FileOutputStream salida = null;
+        try {
+            entrada = new FileInputStream(origen);
+            salida = new FileOutputStream(destino);
+            byte[] buffer = new byte[4096];
+            int leidos = entrada.read(buffer);
+            while (leidos != -1) {
+                salida.write(buffer, 0, leidos);
+                leidos = entrada.read(buffer);
             }
         } catch (IOException e) {
-            throw new IllegalStateException("No se pudo leer el archivo " + ruta + ".", e);
+            throw new IllegalStateException("No se pudo copiar " + origen + ".");
+        } finally {
+            cerrar(entrada);
+            cerrar(salida);
         }
-        return lineas;
     }
 
-    private void escribir(String ruta, List<String> lineas) {
+    private void cerrar(Closeable flujo) {
+        if (flujo == null) return;
         try {
-            Files.write(Paths.get(ruta), lineas, StandardCharsets.UTF_8);
+            flujo.close();
         } catch (IOException e) {
-            throw new IllegalStateException("No se pudo guardar el archivo " + ruta + ".", e);
+            // no hay nada mas que hacer
         }
     }
 }
