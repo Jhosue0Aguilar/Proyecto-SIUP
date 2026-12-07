@@ -1,3 +1,5 @@
 out/
-personas.txt
-pagos.txt
+*.dat
+C-*.txt
+Reporte_Caja.txt
+C-*.html

@@ -1,13 +1,17 @@
-import javax.swing.SwingUtilities;
+import javax.swing.JOptionPane;
 
 public class Main {
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(new Runnable() {
-            @Override
-            public void run() {
-                GestorPagos gestor = new GestorPagos();
-                new VentanaLogin(gestor).setVisible(true);
-            }
-        });
+        RepositorioArchivos repositorio = new RepositorioArchivos("personas.dat", "pagos.dat");
+        repositorio.guardarEstadoAnterior();
+        GestorUsuarios usuarios = new GestorUsuarios(repositorio);
+        GestorPagos gestor = new GestorPagos(repositorio, usuarios);
+        if (!repositorio.getAvisos().isEmpty()) {
+            String texto = "";
+            for (String aviso : repositorio.getAvisos()) texto += aviso + "\n";
+            JOptionPane.showMessageDialog(null, texto, "Verificacion de archivos",
+                    JOptionPane.WARNING_MESSAGE);
+        }
+        new VentanaLogin(usuarios, gestor).setVisible(true);
     }
 }
