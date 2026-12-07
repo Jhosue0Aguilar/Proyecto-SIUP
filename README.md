@@ -43,6 +43,10 @@ En Windows, si `mkdir -p` no funciona, crea la carpeta `out` a mano y usa los ot
 
 Las personas nuevas entran con su número de documento como usuario; la clave inicial es opcional (si se deja vacia es el documento) y cada usuario puede cambiarla con el boton "Cambiar clave".
 
+## Crear cuenta desde el login
+
+La pantalla de inicio tiene el boton "Crear cuenta nueva". Abre un formulario (tipo, nombres, documento de 8 digitos, los dos datos propios del tipo y la clave repetida). La cuenta se crea siempre con rol **Usuario**, su usuario es el documento y la clave es obligatoria. Los roles Cajero y Administrador solo los asigna un Administrador desde la pestana Personas. Codigo: `FormularioRegistro` y `GestorUsuarios.registrarUsuarioNuevo`.
+
 ## Interfaz
 
 Colores guinda con fondo rosa muy claro; los colores de cada clase estan en `Estilo`. Solo usa lo visto en el Tema 6 (`JFrame`, `JPanel`, `JLabel`, `JButton`, `JTextField`, `JTextArea`, `JComboBox`, `JRadioButton`, `ButtonGroup`, `JOptionPane`, `FlowLayout`, `BorderLayout`, `GridLayout`, `Color` y `Font`). Las secciones Pagos y Personas se cambian con dos botones de la barra oscura, y todos los avisos y formularios emergentes son `JOptionPane`.

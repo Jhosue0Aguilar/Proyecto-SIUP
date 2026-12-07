@@ -64,6 +64,24 @@ public class GestorUsuarios {
         if (rol instanceof RolAdministrador && !getRolSesion().puedeCrearAdmin()) {
             throw new IllegalStateException("Solo un Administrador puede crear cuentas de Administrador.");
         }
+        return crearPersona(tipo, nombres, nroDoc, dato1, dato2, clave, rol);
+    }
+
+    // Autoregistro desde la pantalla de login: no hay sesion iniciada, asi que no se pide permiso, pero la
+    // cuenta siempre se crea con rol Usuario (nadie se da a si mismo Cajero o Administrador) y la clave
+    // es obligatoria (no se usa el documento como clave por defecto).
+    // Lanza IllegalArgumentException si los datos no son validos o el documento ya existe.
+    public Persona registrarUsuarioNuevo(String tipo, String nombres, String nroDoc, String dato1, String dato2,
+                                         String clave) {
+        if (clave == null || clave.isEmpty()) {
+            throw new IllegalArgumentException("Define una clave para tu cuenta.");
+        }
+        return crearPersona(tipo, nombres, nroDoc, dato1, dato2, clave, new RolUsuario());
+    }
+
+    // Validacion y alta compartidas por el registro hecho por un administrador/cajero y por el autoregistro.
+    private Persona crearPersona(String tipo, String nombres, String nroDoc, String dato1, String dato2,
+                                 String clave, Rol rol) {
         nombres = limpiar(nombres);
         nroDoc = limpiar(nroDoc);
         dato1 = limpiar(dato1);

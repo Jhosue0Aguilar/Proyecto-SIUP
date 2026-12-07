@@ -9,6 +9,7 @@ public class VentanaLogin extends JFrame {
     private JTextField txtUsuario = new JTextField(18);
     private JTextField txtClave = new JTextField(18);
     private JButton btnIngresar = Estilo.boton("Ingresar");
+    private JButton btnRegistrar = Estilo.botonSuave("Crear cuenta nueva");
     private GestorUsuarios usuarios;
     private GestorPagos gestor;
 
@@ -19,7 +20,7 @@ public class VentanaLogin extends JFrame {
         this.gestor = gestor;
         setTitle("Sistema de Pagos - Login");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setSize(400, 450);
+        setSize(400, 500);
 
         // Cabecera guinda con el titulo.
         JPanel titulos = new JPanel(new GridLayout(2, 1, 0, 6));
@@ -35,7 +36,7 @@ public class VentanaLogin extends JFrame {
         // Formulario: etiqueta encima de cada campo.
         Estilo.campo(txtUsuario);
         Estilo.campo(txtClave);
-        JPanel campos = new JPanel(new GridLayout(6, 1, 0, 6));
+        JPanel campos = new JPanel(new GridLayout(7, 1, 0, 6));
         campos.setBackground(Color.WHITE);
         campos.add(Estilo.negrita("Usuario"));
         campos.add(txtUsuario);
@@ -43,11 +44,13 @@ public class VentanaLogin extends JFrame {
         campos.add(txtClave);
         campos.add(new JLabel(" "));
         campos.add(btnIngresar);
+        campos.add(btnRegistrar);
         JPanel formulario = new JPanel(new FlowLayout(FlowLayout.CENTER, 30, 24));
         formulario.setBackground(Color.WHITE);
         formulario.add(campos);
 
         btnIngresar.addActionListener(new AccionIngresar());
+        btnRegistrar.addActionListener(new AccionRegistrar());
         txtUsuario.addActionListener(new AccionIngresar());
         txtClave.addActionListener(new AccionIngresar());
 
@@ -90,6 +93,23 @@ public class VentanaLogin extends JFrame {
         intentos = 0;
         new VentanaPrincipal(usuarios, gestor).setVisible(true);
         setVisible(false);
+    }
+
+    // Abre el formulario de registro; si se crea la cuenta, deja el usuario listo para ingresar.
+    private void registrar() {
+        Persona nueva = FormularioRegistro.mostrar(this, usuarios);
+        if (nueva != null) {
+            txtUsuario.setText(nueva.getUsuario().getUsuario());
+            txtClave.setText("");
+            txtClave.requestFocus();
+        }
+    }
+
+    private class AccionRegistrar implements ActionListener {
+        @Override
+        public void actionPerformed(ActionEvent e) {
+            registrar();
+        }
     }
 
     private class AccionIngresar implements ActionListener {
