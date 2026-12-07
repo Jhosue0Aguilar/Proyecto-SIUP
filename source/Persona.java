@@ -1,15 +1,17 @@
-import java.util.*;
+import java.io.Serializable;
 
-public abstract class Persona {
+public abstract class Persona implements Serializable {
+    private static final long serialVersionUID = 7262444513805506870L;
+
     public static final String[] TIPOS = {"Estudiante", "Docente", "Externo"};
 
     private final int id;
-    private final String nombres;
+    private String nombres;
     private final String nroDoc;
     private Usuario usuario;
-    private final List<Pago> pagos = new ArrayList<>();
 
-    public Persona(int id, String nombres, String nroDoc) {
+    // protected: solo las subclases (Estudiante, Docente, Externo) llaman a este constructor.
+    protected Persona(int id, String nombres, String nroDoc) {
         this.id = id;
         this.nombres = nombres;
         this.nroDoc = nroDoc;
@@ -23,17 +25,6 @@ public abstract class Persona {
         throw new IllegalArgumentException("Tipo de persona no valido.");
     }
 
-    // Suma los pagos que todavia no se han cobrado (pendientes y rechazados).
-    public double verDeuda() {
-        double deuda = 0;
-        for (Pago p : pagos) {
-            if (p.getEstado() == EstadoPago.PENDIENTE || p.getEstado() == EstadoPago.RECHAZADO) {
-                deuda += p.getMonto();
-            }
-        }
-        return deuda;
-    }
-
     // Descuento como fraccion entre 0 y 1 (0.10 = 10 %). Por defecto no hay descuento.
     public double getDescuento() {
         return 0.0;
@@ -41,15 +32,19 @@ public abstract class Persona {
 
     public abstract String getTipo();
 
-    public void agregarPago(Pago p) {
-        pagos.add(p);
-    }
+    // Los dos datos propios de cada tipo (codigo/carrera, codigo/departamento, empresa/RUC).
+    public abstract String getDato1();
+    public abstract String getDato2();
+    public abstract void setDatos(String dato1, String dato2);
 
     public int getId() {
         return id;
     }
     public String getNombres() {
         return nombres;
+    }
+    public void setNombres(String nombres) {
+        this.nombres = nombres;
     }
     public String getNroDoc() {
         return nroDoc;
@@ -60,8 +55,24 @@ public abstract class Persona {
     public void setUsuario(Usuario usuario) {
         this.usuario = usuario;
     }
-    public List<Pago> getPagos() {
-        return pagos;
+
+    // protected: las subclases lo usan en su toString para agregar sus dos datos propios.
+    protected String formatoDatos(String etiqueta1, String etiqueta2) {
+        return " | " + etiqueta1 + ": " + getDato1() + " | " + etiqueta2 + ": " + getDato2();
+    }
+
+    // Dos personas son la misma si tienen el mismo nro. de documento.
+    @Override
+    public boolean equals(Object otro) {
+        if (this == otro) return true;
+        if (!(otro instanceof Persona)) return false;
+        Persona p = (Persona) otro;
+        return nroDoc.equals(p.nroDoc);
+    }
+
+    @Override
+    public int hashCode() {
+        return nroDoc.hashCode();
     }
 
     @Override
