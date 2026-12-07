@@ -1,119 +1,101 @@
 import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import javax.swing.*;
 
 public class VentanaLogin extends JFrame {
-    private static final Color AZUL = new Color(25, 83, 160);
-    private static final Color AZUL_HOVER = new Color(18, 62, 122);
+    private static final int MAX_INTENTOS = 3;
 
     private JTextField txtUsuario = new JTextField(18);
-    private JPasswordField txtClave = new JPasswordField(18);
+    private JTextField txtClave = new JTextField(18);
+    private JButton btnIngresar = Estilo.boton("Ingresar");
+    private GestorUsuarios usuarios;
     private GestorPagos gestor;
 
-    public VentanaLogin(GestorPagos gestor) {
+    private int intentos = 0;
+
+    public VentanaLogin(GestorUsuarios usuarios, GestorPagos gestor) {
+        this.usuarios = usuarios;
         this.gestor = gestor;
         setTitle("Sistema de Pagos - Login");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setResizable(false);
+        setSize(400, 450);
 
-        // Cabecera con color para dar identidad a la ventana.
-        JPanel cabecera = new JPanel(new GridLayout(2, 1, 0, 4));
-        cabecera.setBackground(AZUL);
-        cabecera.setBorder(BorderFactory.createEmptyBorder(22, 20, 22, 20));
-        JLabel titulo = new JLabel("SISTEMA DE PAGOS", SwingConstants.CENTER);
-        titulo.setFont(new Font("Segoe UI", Font.BOLD, 22));
-        titulo.setForeground(Color.WHITE);
+        // Cabecera guinda con el titulo.
+        JPanel titulos = new JPanel(new GridLayout(2, 1, 0, 6));
+        titulos.setBackground(Estilo.GUINDA);
+        titulos.add(Estilo.titulo("SISTEMA DE PAGOS", 24, Color.WHITE));
         JLabel subtitulo = new JLabel("Inicia sesion para continuar", SwingConstants.CENTER);
-        subtitulo.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        subtitulo.setForeground(new Color(200, 220, 245));
-        cabecera.add(titulo);
-        cabecera.add(subtitulo);
+        subtitulo.setForeground(Estilo.ROSA);
+        titulos.add(subtitulo);
+        JPanel cabecera = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 28));
+        cabecera.setBackground(Estilo.GUINDA);
+        cabecera.add(titulos);
 
-        estilizarCampo(txtUsuario);
-        estilizarCampo(txtClave);
+        // Formulario: etiqueta encima de cada campo.
+        Estilo.campo(txtUsuario);
+        Estilo.campo(txtClave);
+        JPanel campos = new JPanel(new GridLayout(6, 1, 0, 6));
+        campos.setBackground(Color.WHITE);
+        campos.add(Estilo.negrita("Usuario"));
+        campos.add(txtUsuario);
+        campos.add(Estilo.negrita("Clave"));
+        campos.add(txtClave);
+        campos.add(new JLabel(" "));
+        campos.add(btnIngresar);
+        JPanel formulario = new JPanel(new FlowLayout(FlowLayout.CENTER, 30, 24));
+        formulario.setBackground(Color.WHITE);
+        formulario.add(campos);
 
-        JButton btnIngresar = new JButton("Ingresar");
-        estilizarBoton(btnIngresar);
-        btnIngresar.addActionListener(e -> ingresar());
-        txtClave.addActionListener(e -> ingresar());
+        btnIngresar.addActionListener(new AccionIngresar());
+        txtUsuario.addActionListener(new AccionIngresar());
+        txtClave.addActionListener(new AccionIngresar());
 
-        // Formulario con las etiquetas encima de cada campo.
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setBackground(Color.WHITE);
-        form.setBorder(BorderFactory.createEmptyBorder(22, 30, 26, 30));
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.gridx = 0;
-        gbc.weightx = 1;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.anchor = GridBagConstraints.WEST;
-
-        gbc.gridy = 0;
-        form.add(crearEtiqueta("Usuario"), gbc);
-        gbc.gridy = 1;
-        gbc.insets = new Insets(4, 0, 14, 0);
-        form.add(txtUsuario, gbc);
-        gbc.gridy = 2;
-        gbc.insets = new Insets(0, 0, 0, 0);
-        form.add(crearEtiqueta("Clave"), gbc);
-        gbc.gridy = 3;
-        gbc.insets = new Insets(4, 0, 22, 0);
-        form.add(txtClave, gbc);
-        gbc.gridy = 4;
-        gbc.insets = new Insets(0, 0, 0, 0);
-        form.add(btnIngresar, gbc);
+        // Aviso al pie de la ventana.
+        JPanel pie = new JPanel(new GridLayout(2, 1, 0, 2));
+        pie.setBackground(Estilo.FONDO);
+        JLabel aviso1 = Estilo.detalle("Sistema de uso institucional autorizado.");
+        JLabel aviso2 = Estilo.detalle("Protege la confidencialidad de los datos academicos y financieros.");
+        aviso1.setHorizontalAlignment(SwingConstants.CENTER);
+        aviso2.setHorizontalAlignment(SwingConstants.CENTER);
+        pie.add(aviso1);
+        pie.add(aviso2);
+        JPanel pieCentrado = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
+        pieCentrado.setBackground(Estilo.FONDO);
+        pieCentrado.add(pie);
 
         setLayout(new BorderLayout());
         add(cabecera, BorderLayout.NORTH);
-        add(form, BorderLayout.CENTER);
-        getRootPane().setDefaultButton(btnIngresar);
-        pack();
-        setLocationRelativeTo(null);
-    }
-
-    private JLabel crearEtiqueta(String texto) {
-        JLabel lbl = new JLabel(texto);
-        lbl.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        lbl.setForeground(new Color(60, 60, 60));
-        return lbl;
-    }
-
-    private void estilizarCampo(JTextField campo) {
-        campo.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        campo.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(190, 190, 190)),
-                BorderFactory.createEmptyBorder(7, 9, 7, 9)));
-    }
-
-    // Se desactiva el relleno nativo para que Windows respete el color de fondo del boton.
-    private void estilizarBoton(JButton boton) {
-        boton.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        boton.setForeground(Color.WHITE);
-        boton.setBackground(AZUL);
-        boton.setOpaque(true);
-        boton.setContentAreaFilled(false);
-        boton.setBorderPainted(false);
-        boton.setFocusPainted(false);
-        boton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        boton.setPreferredSize(new Dimension(100, 40));
-        boton.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseEntered(MouseEvent e) { boton.setBackground(AZUL_HOVER); }
-            @Override
-            public void mouseExited(MouseEvent e) { boton.setBackground(AZUL); }
-        });
+        add(formulario, BorderLayout.CENTER);
+        add(pieCentrado, BorderLayout.SOUTH);
     }
 
     private void ingresar() {
         String u = txtUsuario.getText().trim();
-        String c = new String(txtClave.getPassword());
-        if (!gestor.iniciarSesion(u, c)) {
-            JOptionPane.showMessageDialog(this, "Credenciales incorrectas o usuario inactivo.",
-                    "Error", JOptionPane.ERROR_MESSAGE);
+        String c = txtClave.getText();
+        if (!usuarios.iniciarSesion(u, c)) {
+            intentos++;
             txtClave.setText("");
+            if (intentos >= MAX_INTENTOS) {
+                JOptionPane.showMessageDialog(this,
+                        "Se alcanzaron " + MAX_INTENTOS + " intentos fallidos. Se cerrara el acceso.",
+                        "Acceso bloqueado", JOptionPane.ERROR_MESSAGE);
+                System.exit(0);
+            }
+            JOptionPane.showMessageDialog(this,
+                    "Credenciales incorrectas o usuario inactivo. Intento " + intentos + " de " + MAX_INTENTOS + ".",
+                    "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
-        new VentanaPrincipal(gestor).setVisible(true);
-        dispose();
+        intentos = 0;
+        new VentanaPrincipal(usuarios, gestor).setVisible(true);
+        setVisible(false);
+    }
+
+    private class AccionIngresar implements ActionListener {
+        @Override
+        public void actionPerformed(ActionEvent e) {
+            ingresar();
+        }
     }
 }
