@@ -1,4 +1,8 @@
-public class Usuario {
+import java.io.Serializable;
+
+public class Usuario implements Serializable {
+    private static final long serialVersionUID = -5876396395500436669L;
+
     private final String usuario;
     private String claveHash;
     private boolean activo;
