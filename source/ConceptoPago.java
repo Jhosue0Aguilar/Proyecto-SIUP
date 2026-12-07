@@ -1,4 +1,8 @@
-public class ConceptoPago {
+import java.io.Serializable;
+
+public class ConceptoPago implements Serializable {
+    private static final long serialVersionUID = -6468467100676313439L;
+
     private final String tipo;
     private final String nombre;
     private final double monto;

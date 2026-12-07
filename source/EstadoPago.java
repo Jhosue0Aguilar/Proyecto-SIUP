@@ -1,3 +1,0 @@
-public enum EstadoPago {
-    PENDIENTE, PAGADO, RECHAZADO, ANULADO, REEMBOLSADO
-}
